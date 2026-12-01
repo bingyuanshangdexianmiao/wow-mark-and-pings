@@ -31,17 +31,27 @@ test('token HUD persists mark, controls visibility, clears, and non-owner marks 
   globalThis.PIXI = {Sprite, Texture: {EMPTY: 'empty'}};
   globalThis.foundry = {utils: {getRoute: p => `/${p}`}, canvas: {loadTexture: async p => p}};
   globalThis.ui = {notifications: {info() {}, warn() {}, error() {}}};
-  const scene = {id:'scene'}, sprites = [], token = {id:'token', w:100,h:100,mesh:{},visible:true,addChild(s) { sprites.push(s); return s; }};
+  const scene = {id:'scene',tokens:[]}, sprites = [], token = {id:'token', w:100,h:100,mesh:{},visible:true,addChild(s) { sprites.push(s); return s; }};
   let legacy = 'moon';
   token.document = {id:'token',parent:scene,object:token,name:'Goblin',isOwner:false,hidden:false,getFlag: () => legacy};
   const tokens = {get: () => token, hover:token, controlled:[], hud:{object:token},placeables:[token]};
   globalThis.canvas = {ready:true, scene, dimensions:{size:100}, activeLayer:tokens, tokens, app:{view:new Node('canvas')}, canvasCoordinatesFromClient: p => p};
   const path = 'marks.scene.token';
-  let playerFlag, remoteFlag;
-  const player = {id:'player',isGM:false,targets:new Set(),_stats:{modifiedTime:Date.now()},getFlag: () => playerFlag,
-    setFlag: async (ns,key,value) => {assert.equal(`${ns}.${key}`,`WMaP.${path}`); playerFlag=value;
-      hooks.updateUser(player,{flags:{WMaP:{marks:{scene:{token:value}}}}});}};
-  const remote = {id:'remote',isGM:false,active:false,_stats:{modifiedTime:Date.now()},getFlag: () => remoteFlag};
+  let playerFlag, remoteFlag, tokenReset, gridFlag;
+  scene.tokens.push(token.document);
+  canvas.level = {id:'ground'};
+  canvas.grid = {isGridless:true};
+  canvas.visibility = {tokenVision:false};
+  canvas.dimensions.sceneRect = {contains: () => true};
+  foundry.applications = {api:{DialogV2:{confirm: async () => true}}};
+  const player = {id:'player',isGM:false,targets:new Set(),_stats:{modifiedTime:Date.now()},getFlag: (_ns,key) => ({[path]:playerFlag,'tokenClearAll.scene':tokenReset,'worldMarks.scene.ground':gridFlag}[key]),
+    setFlag: async (ns,key,value) => { assert.equal(ns,'WMaP');
+      if (key === path) playerFlag=value;
+      else if (key === 'tokenClearAll.scene') tokenReset=value;
+      else if (key === 'worldMarks.scene.ground') gridFlag=value;
+      else assert.fail(`Unexpected flag ${key}`);
+      hooks.updateUser(player,{[`flags.WMaP.${key}`]:value}); return player;}};
+  const remote = {id:'remote',isGM:false,active:false,_stats:{modifiedTime:Date.now()},getFlag: (_ns,key) => key === path ? remoteFlag : undefined};
   globalThis.game = {user:player, users:[player,remote],
     world:{id:'world'},i18n:{localize:k=>k}};
   registerMarks();
@@ -69,7 +79,9 @@ test('token HUD persists mark, controls visibility, clears, and non-owner marks 
   hooks.ready(); hooks.ready();
   assert.equal(document.body.children.length,1);
   const [header,body] = document.body.children[0].children;
-  const [status,grid,cancel] = body.children;
+  const [modes,status,grid,cancel] = body.children;
+  const [tokenMode,mapMode] = modes.children;
+  const clearAll = () => grid.children.at(-1).events.click();
   const choose = id => grid.children.find(b=>b.dataset.wmapMark===id).events.click();
   assert.equal(body.hidden,false);
   assert.equal(status.textContent,'WMAP.Mark.TargetHint');
@@ -92,6 +104,16 @@ test('token HUD persists mark, controls visibility, clears, and non-owner marks 
   player.targets.add({}); hooks.targetToken(player); await Promise.resolve();
   assert.equal(status.textContent,'WMAP.Mark.MultipleTargets');
   await choose('star'); assert.equal(playerFlag.id,'skull');
+  await clearAll(); assert.ok(tokenReset >= playerFlag.at); assert.equal(sprites.at(-1).destroyed,true);
+  player.targets.delete([...player.targets].find(t => t !== token));
+  await choose('star'); assert.ok(playerFlag.at > tokenReset);
+  mapMode.events.click(); assert.equal(status.textContent,'WMAP.Mark.GridHint');
+  await choose('circle'); document.events.pointerdown(mapPick); await setImmediate();
+  assert.deepEqual([gridFlag[0].x,gridFlag[0].y],[10,10]);
+  await choose('clear'); canvas.grid.size=100; document.events.pointerdown(mapPick); await setImmediate();
+  assert.equal(gridFlag[0].clear,true);
+  await clearAll(); assert.ok(gridFlag[8].at >= gridFlag[0].at);
+  tokenMode.events.click(); assert.equal(playerFlag.id,'star');
   header.children[2].events.click();
   assert.equal(body.hidden,true); assert.equal(cancel.hidden,true);
   assert.equal(JSON.parse(prefs.get('WMaP.markPanel.world.player')).collapsed,true);

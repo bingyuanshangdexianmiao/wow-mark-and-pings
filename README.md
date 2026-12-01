@@ -4,7 +4,7 @@ Foundry VTT v14 模组，为桌游地图加入魔兽风格的 Token 头顶标记
 
 ## 启用
 
-本地目录名必须是 `WMaP`（保留大小写），放在 Foundry 用户数据目录的 `Data/modules` 下。有仓库访问权限的用户可在 `Data/modules` 中运行：
+本地目录名必须是 `WMaP`（保留大小写），放在 Foundry 用户数据目录的 `Data/modules` 下。可以从 [GitHub Releases](https://github.com/bingyuanshangdexianmiao/wow-mark-and-pings/releases) 下载 ZIP 并将其中的 `WMaP` 文件夹解压到 `Data/modules`，也可以在 `Data/modules` 中运行：
 
 ```sh
 git clone https://github.com/bingyuanshangdexianmiao/wow-mark-and-pings.git WMaP
@@ -17,6 +17,13 @@ git clone https://github.com/bingyuanshangdexianmiao/wow-mark-and-pings.git WMaP
 - **玩家和 GM 都能直接标记或清除可见 Token**。进入场景后，地图上默认显示常驻的 **团队标记** 浮窗，可拖动标题栏或折叠。先指定一个目标或选中一个 Token，再点浮窗里的图标；没选目标时，也可以先点图标，再点地图上的一个可见 Token，按 `Esc` 取消。不需要 Token 所有权，也不需要 GM 在线或审核。
 - 能打开 Foundry 原生 Token HUD 时，也可右键 Token，使用 HUD 的皇冠按钮。可选大饼、星星、紫菱、绿三角、月亮、蓝方块、红叉、骷髅，或清除标记。
 - 标记按场景和 Token 保存并与其他客户端同步，同一 Token 以最新操作为准。模块不会提升 Token 权限或修改角色原型；玩家界面不会显示不可见 Token 的标记。标记记录是共享游戏数据，不用于保存秘密。
+
+## 地图标记与清除
+
+- 在浮窗切到 **地图格子**，点一个图标，再点地图。玩家和 GM 都能放置。方格和六角格吸附到格心；无网格时直接放在点击位置。
+- 地图标记按场景、楼层保存并同步，不会像 Ping 那样自动消失。同一楼层再次放置同一图标会移动原标记；同一格已有其他标记时会替换它。启用 Token 视野时，玩家端只在能看到的位置显示和点选地图标记。
+- **清除选中**：Token 模式清掉当前目标的头顶标记，没有目标时先按按钮再点 Token；地图模式按按钮后点要清理的格子。
+- **清除全部**：确认后只清当前模式。Token 模式清除当前场景全部头顶标记，地图模式只清当前场景、当前楼层的地图标记。
 
 ## 战术信号
 

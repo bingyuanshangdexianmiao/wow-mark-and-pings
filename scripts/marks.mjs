@@ -1,4 +1,5 @@
 import { MODULE_ID, t, MARKS } from './shared.mjs';
+import { placeWorldMark, clearWorldMark, clearAllWorldMarks } from './world-marks.mjs';
 
 const FLAG = 'mark';
 const CLEAR = 'clear';
@@ -26,9 +27,29 @@ function latest(doc) {
   }
   return best;
 }
-let cache = new WeakMap();
+const allPath = scene => `tokenClearAll.${scene.id}`;
+let cache = new WeakMap(), clearedScenes = new WeakMap();
+function clearedAt(scene) {
+  if (clearedScenes.has(scene)) return clearedScenes.get(scene);
+  let time = 0;
+  for (const user of game.users) {
+    const at = user.getFlag(MODULE_ID, allPath(scene));
+    const modified = user._stats?.modifiedTime;
+    if (Number.isSafeInteger(at) && at > time && (!Number.isSafeInteger(modified) || at <= modified + CLOCK_SKEW)) time = at;
+  }
+  clearedScenes.set(scene, time);
+  return time;
+}
+async function clearAllTokenMarks(scene) {
+  let at = Math.max(now(), clearedAt(scene) + 1);
+  for (const doc of scene.tokens) at = Math.max(at, (latest(doc)?.at ?? 0) + 1);
+  await game.user.setFlag(MODULE_ID, allPath(scene), at);
+}
 function current(doc) {
-  if (!cache.has(doc)) cache.set(doc, latest(doc)?.id ?? doc.getFlag(MODULE_ID, FLAG) ?? CLEAR);
+  if (!cache.has(doc)) {
+    const row = latest(doc), cleared = clearedAt(doc.parent);
+    cache.set(doc, cleared && (!row || row.at <= cleared) ? CLEAR : row?.id ?? doc.getFlag(MODULE_ID, FLAG) ?? CLEAR);
+  }
   return cache.get(doc);
 }
 const notify = key => ui.notifications.warn(word(key));
@@ -82,7 +103,7 @@ async function writeMark(token, id) {
   if (!eligible(token) || !valid(id)) return notify('Unavailable');
   const previous = latest(token.document);
   // Beat any observed prior action, even if both take place in the same ms.
-  const at = Math.max(now(), (previous?.at ?? 0) + 1);
+  const at = Math.max(now(), (previous?.at ?? 0) + 1, clearedAt(token.document.parent) + 1);
   await game.user.setFlag(MODULE_ID, marksPath(token.document), {id, at});
 }
 
@@ -135,9 +156,10 @@ function hudRender(hud, root) {
     const b = element('button', mark ? 'wmap-mark-choice' : 'wmap-mark-choice wmap-mark-clear');
     b.type = 'button';
     b.dataset.wmapMark = id;
-    b.setAttribute('aria-label', label(id));
-    b.title = label(id);
-    b.append(mark ? icon(mark) : element('span', '', label(id)));
+    const title = mark ? label(id) : word('ClearSelected');
+    b.setAttribute('aria-label', title);
+    b.title = title;
+    b.append(mark ? icon(mark) : element('span', '', title));
     b.addEventListener('click', async event => {
       event.stopPropagation();
       if (busy || hud.object !== token) return;
@@ -212,15 +234,25 @@ function mountPanel() {
   toggle.setAttribute('aria-controls', body.id);
   const status = element('div', 'wmap-mark-status'); status.setAttribute('role', 'status');
   const plate = element('div', 'wmap-mark-grid');
+  const modes = element('div', 'wmap-mark-modes');
+  modes.setAttribute('role', 'group'); modes.setAttribute('aria-label', word('Mode'));
+  const tokenMode = element('button', '', word('TokenMode'));
+  const mapMode = element('button', '', word('MapMode'));
+  tokenMode.type = mapMode.type = 'button'; modes.append(tokenMode, mapMode);
+  const all = element('button', 'wmap-mark-choice wmap-mark-clear wmap-mark-all', word('ClearAll')); all.type = 'button';
   const cancel = element('button', 'wmap-mark-cancel', word('CancelPick')); cancel.type = 'button';
-  bar.append(crown, title, toggle); body.append(status, plate, cancel); root.append(bar, body);
-  let armed = null;
+  bar.append(crown, title, toggle); body.append(modes, status, plate, cancel); root.append(bar, body);
+  let mode = 'token', armed = null;
   let busy = false;
   const buttons = new Map();
   const sync = () => {
     const {token, hint = 'TargetHint'} = panelTarget();
-    const id = token ? current(token.document) : null;
-    const text = armed ? `${label(armed)} \u00b7 ${word('ChooseToken')}` : token ? `${token.document.name} \u00b7 ${label(id)}` : word(hint);
+    const id = mode === 'token' && token ? current(token.document) : null;
+    const armedLabel = armed === CLEAR ? word('ClearSelected') : label(armed);
+    const text = armed ? `${armedLabel} \u00b7 ${word(mode === 'map' ? 'ChooseGrid' : 'ChooseToken')}` : mode === 'map' ? word('GridHint') : token ? `${token.document.name} \u00b7 ${label(id)}` : word(hint);
+    tokenMode.setAttribute('aria-pressed', String(mode === 'token'));
+    mapMode.setAttribute('aria-pressed', String(mode === 'map'));
+    all.disabled = busy || !canvas.ready;
     if (status.textContent !== text) status.textContent = text;
     cancel.hidden = !armed;
     root.classList.toggle('wmap-mark-armed', !!armed);
@@ -229,26 +261,42 @@ function mountPanel() {
       button.setAttribute('aria-pressed', String(key === (armed ?? id)));
     }
   };
-  const apply = async (token, id) => {
+  const apply = async operation => {
     busy = true; armed = null; sync();
-    try { await writeMark(token, id); }
+    try { if (await operation() === false) notify('Unavailable'); }
     catch (error) { report(error); }
     finally { busy = false; sync(); }
   };
+  const setMode = value => { mode = value; armed = null; sync(); };
+  tokenMode.addEventListener('click', () => setMode('token'));
+  mapMode.addEventListener('click', () => setMode('map'));
+  all.addEventListener('click', () => {
+    if (busy || !canvas.ready) return;
+    const selectedMode = mode, scene = canvas.scene, level = canvas.level?.id;
+    return apply(async () => {
+      const hint = selectedMode === 'map' ? 'ConfirmClearMap' : 'ConfirmClearTokens';
+      const content = element('p', '', word(hint));
+      if (!await foundry.applications.api.DialogV2.confirm({window: {title: word('ClearAll')}, content})) return;
+      if (!canvas.ready || canvas.scene !== scene || canvas.level?.id !== level) return false;
+      return selectedMode === 'map' ? clearAllWorldMarks() : clearAllTokenMarks(scene);
+    });
+  });
   for (const mark of [...MARKS, null]) {
     const id = mark?.id ?? CLEAR;
     const button = element('button', mark ? 'wmap-mark-choice' : 'wmap-mark-choice wmap-mark-clear');
     button.type = 'button'; button.dataset.wmapMark = id;
-    button.title = label(id); button.setAttribute('aria-label', label(id));
-    button.append(mark ? icon(mark) : element('span', '', label(id)));
+    const title = mark ? label(id) : word('ClearSelected');
+    button.title = title; button.setAttribute('aria-label', title);
+    button.append(mark ? icon(mark) : element('span', '', title));
     button.addEventListener('click', () => {
       if (busy || !canvas.ready) return;
-      const {token} = panelTarget();
-      if (token) return apply(token, id);
+      const {token} = mode === 'token' ? panelTarget() : {};
+      if (token) return apply(() => writeMark(token, id));
       armed = armed === id ? null : id; sync();
     });
     buttons.set(id, button); plate.append(button);
   }
+  plate.append(all);
   const disarm = () => { if (armed) { armed = null; sync(); } };
   cancel.addEventListener('click', disarm);
   document.addEventListener('keydown', event => {
@@ -258,13 +306,20 @@ function mountPanel() {
   document.addEventListener('pointerdown', event => {
     if (!armed || !canvas.ready || busy || event.button !== 0 || event.target !== canvas.app.view) return;
     const point = canvas.canvasCoordinatesFromClient({x: event.clientX, y: event.clientY});
+    if (mode === 'map') {
+      event.preventDefault(); event.stopImmediatePropagation();
+      const id = armed;
+      void apply(() => id === CLEAR ? clearWorldMark(point) : placeWorldMark(id, point));
+      return;
+    }
     // Reverse render order for stacks; convert canvas coordinates using the
     // position and hit-area geometry that FVTT uses for the native Token.
     const tokens = [...(canvas.tokens.objects?.children ?? canvas.tokens.placeables)].reverse();
     const token = tokens.find(token => eligible(token) && token.hitArea?.contains(point.x - token.x, point.y - token.y));
     if (!token) return;
     event.preventDefault(); event.stopImmediatePropagation();
-    void apply(token, armed);
+    const id = armed;
+    void apply(() => writeMark(token, id));
   }, true);
   const clamp = (x, y) => {
     const bounds = root.getBoundingClientRect();
@@ -313,6 +368,7 @@ function mountPanel() {
 
 function refreshMarks() {
   cache = new WeakMap();
+  clearedScenes = new WeakMap();
   if (!canvas.ready) return;
   for (const token of canvas.tokens.placeables) refresh(token);
   hudViews.get(canvas.tokens.hud)?.sync();

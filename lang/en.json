@@ -1,7 +1,10 @@
 {
   "WMAP": {
     "Mark": {
-      "Menu": "Raid markers", "Clear": "Clear marker",
+      "Menu": "Raid markers", "Clear": "No marker", "ClearSelected": "Clear selected", "ClearAll": "Clear all",
+      "Mode": "Marker type", "TokenMode": "Tokens", "MapMode": "Map grid",
+      "GridHint": "Choose a marker, then click the map.", "ChooseGrid": "Click a grid space or press Esc to cancel.",
+      "ConfirmClearTokens": "Clear all overhead token markers in this scene?", "ConfirmClearMap": "Clear all map markers on this level?",
       "TargetHint": "Target or select a single token.", "MultipleTargets": "Target only one token.",
       "Expand": "Expand markers", "Collapse": "Collapse markers", "ChooseToken": "Click a visible token or press Esc to cancel.", "CancelPick": "Cancel targeting",
       "Unavailable": "The token changed or is no longer visible. Try again.",

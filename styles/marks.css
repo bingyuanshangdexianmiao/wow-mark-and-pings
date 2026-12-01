@@ -98,6 +98,11 @@
   color: #f4dfb6;
 }
 #wmap-mark-float .wmap-mark-body { padding: 0 7px 7px; }
+#wmap-mark-float .wmap-mark-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-bottom: 5px; }
+#wmap-mark-float .wmap-mark-modes button { min-width: 0; min-height: 24px; padding: 2px; font-size: 12px; color: #f4dfb6; background: #121215; border: 1px solid #80694688; border-radius: 4px; }
+#wmap-mark-float .wmap-mark-modes button[aria-pressed="true"] { background: #403125; border-color: #e0b66d; }
+#wmap-mark-float .wmap-mark-grid .wmap-mark-clear { grid-column: span 2; }
+#wmap-mark-float .wmap-mark-all { color: #ffc5ac; }
 #wmap-mark-float .wmap-mark-status {
   min-height: 2.6em;
   margin-bottom: 5px;

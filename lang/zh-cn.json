@@ -1,7 +1,10 @@
 {
   "WMAP": {
     "Mark": {
-      "Menu": "团队标记", "Clear": "清除标记",
+      "Menu": "团队标记", "Clear": "无标记", "ClearSelected": "清除选中", "ClearAll": "清除全部",
+      "Mode": "标记类型", "TokenMode": "Token", "MapMode": "地图格子",
+      "GridHint": "选标记后，再点击地图落点。", "ChooseGrid": "点击地图格子，或按 Esc 取消。",
+      "ConfirmClearTokens": "清除当前场景的全部 Token 头顶标记？", "ConfirmClearMap": "清除当前楼层的全部地图标记？",
       "TargetHint": "请指定一个目标，或只选中一个 Token。", "MultipleTargets": "请只指定一个目标。",
       "Expand": "展开标记", "Collapse": "收起标记", "ChooseToken": "点击一个可见 Token，或按 Esc 取消。", "CancelPick": "取消选取",
       "Unavailable": "目标已变更或不可见，请重试。",
