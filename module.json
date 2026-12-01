@@ -1,0 +1,18 @@
+{
+  "id": "WMaP",
+  "title": "WoW Mark and Pings",
+  "description": "Warcraft-inspired token raid markers and a hold-to-ping radial menu for Foundry VTT. / 魔兽风格地图信号轮盘和 Token 头顶标记。",
+  "version": "1.1.0",
+  "url": "https://github.com/bingyuanshangdexianmiao/wow-mark-and-pings",
+  "compatibility": { "minimum": "14", "verified": "14.370", "maximum": "14" },
+  "authors": [{ "name": "Xian_Miao" }],
+  "esmodules": ["scripts/main.mjs"],
+  "styles": ["styles/marks.css", "styles/pings.css"],
+  "languages": [
+    { "lang": "en", "name": "English", "path": "lang/en.json" },
+    { "lang": "cn", "name": "简体中文", "path": "lang/zh-cn.json" },
+    { "lang": "zh", "name": "简体中文", "path": "lang/zh-cn.json" },
+    { "lang": "zh-CN", "name": "简体中文", "path": "lang/zh-cn.json" }
+  ],
+  "socket": true
+}

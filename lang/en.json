@@ -1,0 +1,12 @@
+{
+  "WMAP": {
+    "Mark": {
+      "Menu": "Raid markers", "Clear": "Clear marker",
+      "TargetHint": "Target or select a single token.", "MultipleTargets": "Target only one token.",
+      "Expand": "Expand markers", "Collapse": "Collapse markers", "ChooseToken": "Click a visible token or press Esc to cancel.", "CancelPick": "Cancel targeting",
+      "Unavailable": "The token changed or is no longer visible. Try again.",
+      "Failed": "Could not save the marker. Check your connection and try again.",
+      "circle": "Orange Circle", "star": "Yellow Star", "diamond": "Purple Diamond", "triangle": "Green Triangle", "moon": "Silver Moon", "square": "Blue Square", "cross": "Red Cross", "skull": "Skull" },
+    "Ping": { "Binding": "Open tactical ping wheel", "BindingHint": "Hold over the map to open the wheel, then move and release or click to send a ping.", "Title": "Tactical ping", "Cancel": "Cancel", "Attack": "Attack", "Danger": "Danger", "Assist": "Assist", "Gather": "Gather" }
+  }
+}

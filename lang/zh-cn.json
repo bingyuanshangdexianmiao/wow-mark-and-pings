@@ -1,0 +1,12 @@
+{
+  "WMAP": {
+    "Mark": {
+      "Menu": "团队标记", "Clear": "清除标记",
+      "TargetHint": "请指定一个目标，或只选中一个 Token。", "MultipleTargets": "请只指定一个目标。",
+      "Expand": "展开标记", "Collapse": "收起标记", "ChooseToken": "点击一个可见 Token，或按 Esc 取消。", "CancelPick": "取消选取",
+      "Unavailable": "目标已变更或不可见，请重试。",
+      "Failed": "未能保存标记，请检查连接后重试。",
+      "circle": "大饼", "star": "星星", "diamond": "紫菱", "triangle": "绿三角", "moon": "月亮", "square": "蓝方块", "cross": "红叉", "skull": "骷髅" },
+    "Ping": { "Binding": "打开战术信号轮盘", "BindingHint": "在地图上按住以打开轮盘；移向信号后松键或点击发送。", "Title": "战术信号", "Cancel": "取消", "Attack": "进攻", "Danger": "危险", "Assist": "协助", "Gather": "集合" }
+  }
+}

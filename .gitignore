@@ -1,0 +1,8 @@
+node_modules/
+*.log
+*.zip
+.env
+.env.*
+.DS_Store
+Thumbs.db
+开发参考.txt
