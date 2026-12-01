@@ -1,7 +1,7 @@
 import { MODULE_ID, t } from './shared.mjs';
 
 const CHANNEL = `module.${MODULE_ID}`;
-const HOLD_MS = 220, LIFE_MS = 2600, COOLDOWN_MS = 450;
+const HOLD_MS = 220, LIFE_MS = 6000, COOLDOWN_MS = 450;
 const kinds = ['Attack', 'Danger', 'Assist', 'Gather'];
 // Fixed local artwork; no HTML, asset paths or names come from the network.
 const artwork = [
@@ -61,6 +61,7 @@ function display(point) {
   if (signals.size >= 12) closeSignal(signals.values().next().value);
   const node = element('div','wmap-map-ping'); node.dataset.kind = point.kind;
   node.setAttribute('role','status');
+  node.style.setProperty('--wmap-ping-life', `${LIFE_MS}ms`);
   if (game.settings.get('core','photosensitiveMode')) node.classList.add('wmap-still');
   const badge = element('span','wmap-ping-badge'); badge.append(icon(kinds.indexOf(point.kind)));
   node.append(element('span','wmap-ping-ripple'), badge, element('span','wmap-ping-caption',label(point.kind)));

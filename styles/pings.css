@@ -51,7 +51,7 @@
 }
 .wmap-map-ping {
   z-index: calc(var(--z-index-canvas, 0) + 1); width: 0; height: 0; overflow: visible;
-  pointer-events: none; animation: wmap-signal-life 2.6s ease both;
+  pointer-events: none; animation: wmap-signal-life var(--wmap-ping-life) ease both;
 }
 .wmap-ping-badge {
   position: absolute; display: grid; place-items: center; left: -19px; bottom: 9px;
@@ -75,7 +75,7 @@
   animation: wmap-ping-ring 1.25s ease-out 2 both;
 }
 @keyframes wmap-wheel-in { from {opacity: 0;} to {opacity: 1;} }
-@keyframes wmap-signal-life { 0% {opacity: 0;} 8%, 83% {opacity: 1;} 100% {opacity: 0;} }
+@keyframes wmap-signal-life { 0% {opacity: 0;} 3%, 93% {opacity: 1;} 100% {opacity: 0;} }
 @keyframes wmap-ping-ring { from {transform: scale(.56); opacity: .95;} to {transform: scale(1.55); opacity: 0;} }
 .wmap-map-ping.wmap-still, .wmap-map-ping.wmap-still .wmap-ping-ripple { animation: none; }
 @media (prefers-reduced-motion: reduce) {

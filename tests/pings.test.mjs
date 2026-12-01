@@ -5,7 +5,7 @@ import { registerPings } from '../scripts/pings.mjs';
 
 class Element extends EventTarget {
   constructor() {
-    super(); this.nodes = []; this.dataset = {}; this.style = {};
+    super(); this.nodes = []; this.dataset = {}; this.style = {setProperty(key, value) { this[key] = value; }};
     this.classList = {add() {}, toggle() {}};
   }
   setAttribute() {}
@@ -13,7 +13,7 @@ class Element extends EventTarget {
   remove() { if (this.parent) this.parent.nodes = this.parent.nodes.filter(x => x !== this); }
 }
 
-test('players without core ping permission can send and receive; cancellation, scene/floor, visibility and throttling still apply', async () => {
+test('players can send and receive six-second pings, with cancellation, scene/floor, visibility and throttling', async ({mock}) => {
   const hooks = new Map(), bindings = new Map(), socket = new Map(), sent = [];
   globalThis.Hooks = {on: (k, v) => hooks.set(k, v), once: (k, v) => hooks.set(k, v)};
   const user = (id, self, scene, level) => ({id, isSelf: self, isGM: false, active: true, viewedScene: scene, viewedLevel: level, hasPermission: () => false});
@@ -45,8 +45,11 @@ test('players without core ping permission can send and receive; cancellation, s
     ev('keydown', {code:'Escape'});
     assert.equal(document.body.nodes.length, 0);
     assert.equal(start(), true); await pause(270);
+    mock.timers.enable({apis: ['setTimeout']});
     ev('pointermove', {clientX:500,clientY:320}); action.onUp();
-    assert.equal(node('wmap-map-ping').dataset.kind, 'Attack');
+    const first = node('wmap-map-ping');
+    assert.equal(first.dataset.kind, 'Attack');
+    assert.equal(first.style['--wmap-ping-life'], '6000ms');
     assert.deepEqual(sent, [['module.WMaP', {scene:'s', level:'l', x:490, y:390, kind:'Attack'}, {recipients:['peer']}]]);
     const receive = socket.get('module.WMaP');
     const count = () => document.body.nodes.filter(n => n.className === 'wmap-map-ping').length;
@@ -56,6 +59,8 @@ test('players without core ping permission can send and receive; cancellation, s
     await pause(460);
     receive(packet, 'peer'); assert.equal(count(), 2);
     receive(packet, 'peer'); assert.equal(count(), 2);
+    mock.timers.tick(5999); assert.equal(count(), 2);
+    mock.timers.tick(1); assert.equal(count(), 0);
   } finally { hooks.get('canvasTearDown')(); }
   assert.equal(document.body.nodes.length, 0);
 });
