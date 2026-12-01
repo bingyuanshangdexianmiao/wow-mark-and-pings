@@ -43,7 +43,14 @@ test('token HUD persists mark, controls visibility, clears, and non-owner marks 
   canvas.grid = {isGridless:true};
   canvas.visibility = {tokenVision:false};
   canvas.dimensions.sceneRect = {contains: () => true};
-  foundry.applications = {api:{DialogV2:{confirm: async () => true}}};
+  let confirmed = false;
+  const dialogs = [];
+  foundry.applications = {api:{DialogV2:{confirm: async ({content}) => {
+    assert.equal(content.tag, 'div', 'Foundry v14 DialogV2 requires a DIV');
+    assert.deepEqual(content.attrs, {}, 'Foundry v14 DialogV2 rejects DIV attributes');
+    dialogs.push(content.children[0].textContent);
+    return confirmed;
+  }}}};
   const player = {id:'player',isGM:false,targets:new Set(),_stats:{modifiedTime:Date.now()},getFlag: (_ns,key) => ({[path]:playerFlag,'tokenClearAll.scene':tokenReset,'worldMarks.scene.ground':gridFlag}[key]),
     setFlag: async (ns,key,value) => { assert.equal(ns,'WMaP');
       if (key === path) playerFlag=value;
@@ -104,6 +111,8 @@ test('token HUD persists mark, controls visibility, clears, and non-owner marks 
   player.targets.add({}); hooks.targetToken(player); await Promise.resolve();
   assert.equal(status.textContent,'WMAP.Mark.MultipleTargets');
   await choose('star'); assert.equal(playerFlag.id,'skull');
+  await clearAll(); assert.equal(tokenReset, undefined); assert.ok(!sprites.at(-1).destroyed);
+  confirmed = true;
   await clearAll(); assert.ok(tokenReset >= playerFlag.at); assert.equal(sprites.at(-1).destroyed,true);
   player.targets.delete([...player.targets].find(t => t !== token));
   await choose('star'); assert.ok(playerFlag.at > tokenReset);
@@ -113,6 +122,7 @@ test('token HUD persists mark, controls visibility, clears, and non-owner marks 
   await choose('clear'); canvas.grid.size=100; document.events.pointerdown(mapPick); await setImmediate();
   assert.equal(gridFlag[0].clear,true);
   await clearAll(); assert.ok(gridFlag[8].at >= gridFlag[0].at);
+  assert.deepEqual(dialogs, ['WMAP.Mark.ConfirmClearTokens', 'WMAP.Mark.ConfirmClearTokens', 'WMAP.Mark.ConfirmClearMap']);
   tokenMode.events.click(); assert.equal(playerFlag.id,'star');
   header.children[2].events.click();
   assert.equal(body.hidden,true); assert.equal(cancel.hidden,true);

@@ -275,7 +275,9 @@ function mountPanel() {
     const selectedMode = mode, scene = canvas.scene, level = canvas.level?.id;
     return apply(async () => {
       const hint = selectedMode === 'map' ? 'ConfirmClearMap' : 'ConfirmClearTokens';
-      const content = element('p', '', word(hint));
+      // DialogV2 in v14 accepts an HTMLElement only as an attribute-free DIV.
+      const content = element('div');
+      content.append(element('p', '', word(hint)));
       if (!await foundry.applications.api.DialogV2.confirm({window: {title: word('ClearAll')}, content})) return;
       if (!canvas.ready || canvas.scene !== scene || canvas.level?.id !== level) return false;
       return selectedMode === 'map' ? clearAllWorldMarks() : clearAllTokenMarks(scene);
