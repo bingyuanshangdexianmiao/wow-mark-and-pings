@@ -8,5 +8,5 @@ const palette = [
 
 export const MARKS = Object.freeze(palette.map(([id, color]) => Object.freeze({
   id, color, label: `Mark.${id}`,
-  get icon() { return foundry.utils.getRoute(`modules/${MODULE_ID}/assets/marks/${id}.svg`); }
+  get icon() { return foundry.utils.getRoute(`modules/${MODULE_ID}/assets/marks/${id}.png`); }
 })));

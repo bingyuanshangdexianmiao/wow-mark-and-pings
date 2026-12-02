@@ -3,22 +3,17 @@ import { MODULE_ID, t } from './shared.mjs';
 const CHANNEL = `module.${MODULE_ID}`;
 const HOLD_MS = 220, LIFE_MS = 6000, COOLDOWN_MS = 450;
 const kinds = ['Attack', 'Danger', 'Assist', 'Gather'];
-// Fixed local artwork; no HTML, asset paths or names come from the network.
-const artwork = [
-  'M5 24 19.5 9.5 25 6l-3.5 6L8 26z M6 16l10 10 M4 28l4-4',
-  'M16 3 29 26H3z M16 10v8 M16 21v1',
-  'M16 3 27 7v9c0 6-5 10-11 13C10 26 5 22 5 16V7z M16 10v10 M11 15h10',
-  'M8 28V4 M9 5c5-4 8 4 16 0v13c-8 4-11-4-16 0 M4 28h9'
-];
-const ns = 'http://www.w3.org/2000/svg';
+// Local crops of the original WoW Ping atlas, mapped to this module's labels.
+const iconNames = {Attack: 'attack', Danger: 'danger', Assist: 'assist', Gather: 'gather'};
 const label = key => t(`Ping.${key}`);
 const recent = new Map(), signals = new Set();
 let pointer, gesture, registered = false;
 
-function icon(i) {
-  const svg = document.createElementNS(ns, 'svg'), path = document.createElementNS(ns, 'path');
-  svg.setAttribute('viewBox', '0 0 32 32'); svg.setAttribute('aria-hidden', 'true');
-  path.setAttribute('d', artwork[i]); svg.append(path); return svg;
+function icon(kind, variant) {
+  const img = document.createElement('img');
+  img.src = foundry.utils.getRoute(`modules/${MODULE_ID}/assets/pings/${iconNames[kind]}-${variant}.png`);
+  img.alt = ''; img.draggable = false; img.setAttribute('aria-hidden', 'true');
+  return img;
 }
 function element(tag, cls, text) {
   const node = document.createElement(tag); node.className = cls;
@@ -63,7 +58,7 @@ function display(point) {
   node.setAttribute('role','status');
   node.style.setProperty('--wmap-ping-life', `${LIFE_MS}ms`);
   if (game.settings.get('core','photosensitiveMode')) node.classList.add('wmap-still');
-  const badge = element('span','wmap-ping-badge'); badge.append(icon(kinds.indexOf(point.kind)));
+  const badge = element('span','wmap-ping-badge'); badge.append(icon(point.kind, 'marker'));
   node.append(element('span','wmap-ping-ripple'), badge, element('span','wmap-ping-caption',label(point.kind)));
   document.body.append(node);
   if (!signals.size) canvas.app?.ticker?.add(trackSignals);
@@ -109,9 +104,9 @@ function open(g) {
   const wheel=g.wheel=element('div','wmap-ping-wheel');
   wheel.setAttribute('role','group'); wheel.setAttribute('aria-label',label('Title'));
   wheel.style.cssText=`left:${g.cx}px;top:${g.cy}px;width:${size}px;height:${size}px`;
-  g.buttons=kinds.map((kind,i) => {
+  g.buttons=kinds.map(kind => {
     const b=element('button','wmap-ping-choice'); b.type='button'; b.dataset.kind=kind;
-    b.append(icon(i),element('span','',label(kind))); wheel.append(b); return b;
+    b.append(icon(kind, 'wheel'),element('span','',label(kind))); wheel.append(b); return b;
   });
   g.hub=element('button','wmap-ping-hub',label('Cancel')); g.hub.type='button'; wheel.append(g.hub);
   wheel.addEventListener('pointerdown',e => {e.stopPropagation();e.preventDefault();});

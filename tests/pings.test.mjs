@@ -15,6 +15,7 @@ class Element extends EventTarget {
 
 test('players can send and receive six-second pings, with cancellation, scene/floor, visibility and throttling', async ({mock}) => {
   const hooks = new Map(), bindings = new Map(), socket = new Map(), sent = [];
+  globalThis.foundry = {utils: {getRoute: path => `/foundry/${path}`}};
   globalThis.Hooks = {on: (k, v) => hooks.set(k, v), once: (k, v) => hooks.set(k, v)};
   const user = (id, self, scene, level) => ({id, isSelf: self, isGM: false, active: true, viewedScene: scene, viewedLevel: level, hasPermission: () => false});
   const own = user('self', true, 's', 'l'), peer = user('peer', false, 's', 'l');
@@ -26,7 +27,7 @@ test('players can send and receive six-second pings, with cancellation, scene/fl
   globalThis.window = new EventTarget();
   globalThis.innerWidth = 1000; globalThis.innerHeight = 800;
   globalThis.document = Object.assign(new EventTarget(), {body: new Element(), createElement: () => new Element(),
-    createElementNS: () => new Element(), elementFromPoint: () => ({id: 'board'})});
+    elementFromPoint: () => ({id: 'board'})});
   const bounds = (x, y) => x >= 0 && y >= 0 && x < 800 && y < 800;
   globalThis.canvas = {ready: true, scene: {id: 's', tokenVision: true}, level: {id: 'l'}, dimensions: {sceneRect: {contains: bounds}},
     visibility: {testVisibility: ({x}) => x !== 700}, canvasCoordinatesFromClient: ({x,y}) => ({x:x-10,y:y-10}),

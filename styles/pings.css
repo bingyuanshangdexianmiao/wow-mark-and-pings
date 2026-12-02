@@ -5,13 +5,12 @@
   font-family: var(--font-primary, Georgia, serif); color: var(--ivory);
   user-select: none; line-height: 1.15; text-shadow: 0 1px 3px #000;
 }
-:is(.wmap-ping-wheel, .wmap-map-ping) [data-kind="Attack"], .wmap-map-ping[data-kind="Attack"] { --accent: #ff956d; }
-:is(.wmap-ping-wheel, .wmap-map-ping) [data-kind="Danger"], .wmap-map-ping[data-kind="Danger"] { --accent: #ffcd66; }
-:is(.wmap-ping-wheel, .wmap-map-ping) [data-kind="Assist"], .wmap-map-ping[data-kind="Assist"] { --accent: #77d6fb; }
-:is(.wmap-ping-wheel, .wmap-map-ping) [data-kind="Gather"], .wmap-map-ping[data-kind="Gather"] { --accent: #95e3a7; }
-.wmap-ping-wheel svg, .wmap-map-ping svg {
-  display: block; width: 25px; height: 25px; fill: none; stroke: currentColor;
-  stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; pointer-events: none;
+:is(.wmap-ping-wheel, .wmap-map-ping) [data-kind="Attack"], .wmap-map-ping[data-kind="Attack"] { --accent: #ffad4d; }
+:is(.wmap-ping-wheel, .wmap-map-ping) [data-kind="Danger"], .wmap-map-ping[data-kind="Danger"] { --accent: #ff626a; }
+:is(.wmap-ping-wheel, .wmap-map-ping) [data-kind="Assist"], .wmap-map-ping[data-kind="Assist"] { --accent: #70db65; }
+:is(.wmap-ping-wheel, .wmap-map-ping) [data-kind="Gather"], .wmap-map-ping[data-kind="Gather"] { --accent: #59c3ff; }
+.wmap-ping-wheel img, .wmap-map-ping img {
+  display: block; width: 25px; height: 25px; object-fit: contain; pointer-events: none;
 }
 .wmap-ping-wheel {
   transform: translate(-50%, -50%); z-index: 110; border-radius: 50%; border: 2px solid var(--rim);
@@ -34,7 +33,7 @@
   transform: translate(-50%,-50%); width: 30%; height: 28%; border-radius: 45%;
   border: 1px solid transparent; background: transparent; color: var(--ivory); box-shadow: none;
 }
-.wmap-ping-wheel .wmap-ping-choice svg { color: var(--accent); filter: drop-shadow(0 2px 2px black); }
+.wmap-ping-wheel .wmap-ping-choice img { filter: drop-shadow(0 2px 2px black); }
 .wmap-ping-choice[data-kind="Attack"] { left: 50%; top: 19%; }
 .wmap-ping-choice[data-kind="Danger"] { left: 81%; top: 50%; }
 .wmap-ping-choice[data-kind="Assist"] { left: 50%; top: 81%; }
@@ -63,7 +62,7 @@
   content: ''; position: absolute; bottom: -9px; border: solid transparent; border-width: 8px 5px 0;
   border-top-color: var(--rim);
 }
-.wmap-ping-badge svg { width: 23px; height: 23px; }
+.wmap-ping-badge img { width: 23px; height: 23px; }
 .wmap-ping-caption {
   position: absolute; top: 9px; left: 0; transform: translateX(-50%); padding: 3px 10px;
   border: 1px solid #917546; border-radius: 3px; white-space: nowrap; font-weight: 600; font-size: 13px;

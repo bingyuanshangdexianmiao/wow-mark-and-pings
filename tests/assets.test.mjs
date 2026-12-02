@@ -5,6 +5,7 @@ import { MARKS, MODULE_ID, t } from '../scripts/shared.mjs';
 
 const root = new URL('../', import.meta.url);
 const text = path => readFile(new URL(path, root), 'utf8');
+const bytes = path => readFile(new URL(path, root));
 const json = async path => JSON.parse(await text(path));
 const at = (obj, key) => key.split('.').reduce((parent, part) => parent?.[part], obj);
 
@@ -23,9 +24,9 @@ test('eight unique mark IDs resolve under the Foundry route prefix', async () =>
   globalThis.foundry = { utils: { getRoute: path => `/foundry/${path}` } };
   assert.deepEqual(MARKS.map(m => m.id), ['circle', 'star', 'diamond', 'triangle', 'moon', 'square', 'cross', 'skull']);
   for (const mark of MARKS) {
-    const path = `assets/marks/${mark.id}.svg`;
+    const path = `assets/marks/${mark.id}.png`;
     assert.equal(mark.icon, `/foundry/modules/${MODULE_ID}/${path}`);
-    assert.match(await text(path), /^<svg.*viewBox="0 0 64 64"/);
+    assert.deepEqual((await bytes(path)).subarray(0, 8), Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
   }
 });
 
