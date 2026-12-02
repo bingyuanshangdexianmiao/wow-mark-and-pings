@@ -379,7 +379,7 @@ function refreshMarks() {
 
 function refreshTokenMark(sceneId, tokenId) {
   const scene = canvas.scene?.id === sceneId ? canvas.scene : game.scenes?.get(sceneId);
-  const doc = scene?.tokens?.get(tokenId);
+  const doc = scene?.tokens?.get?.(tokenId);
   if (doc) cache.delete(doc);
   if (!canvas.ready || canvas.scene?.id !== sceneId) return;
   const token = canvas.tokens?.get(tokenId);
