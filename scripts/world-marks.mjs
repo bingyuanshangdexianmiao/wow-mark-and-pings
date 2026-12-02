@@ -190,13 +190,29 @@ function queueRender() {
   queueMicrotask(() => { queued = false; render(); });
 }
 
+function worldMarkFlagsChanged(change) {
+  const flags = change?.flags;
+  const moduleFlags = flags?.[MODULE_ID];
+  if (moduleFlags && (Object.hasOwn(moduleFlags, FLAG) || Object.hasOwn(moduleFlags, `-=${FLAG}`))) return true;
+  if (flags && Object.hasOwn(flags, `-=${MODULE_ID}`)) return true;
+  return Object.keys(change ?? {}).some(key => key === `flags.${MODULE_ID}` || key === `flags.-=${MODULE_ID}` ||
+    key === `flags.${MODULE_ID}.${FLAG}` || key.startsWith(`flags.${MODULE_ID}.${FLAG}.`) ||
+    key === `flags.${MODULE_ID}.-=${FLAG}` || key.startsWith(`flags.${MODULE_ID}.-=${FLAG}.`));
+}
+
+function unsetOwnSceneMarks(scene) {
+  const path = `${FLAG}.${scene.id}`;
+  if (game.user.getFlag(MODULE_ID, path) == null) return;
+  try {
+    void game.user.unsetFlag(MODULE_ID, path).catch(error => console.warn(`${MODULE_ID} | flag cleanup ${path}`, error));
+  } catch (error) { console.warn(`${MODULE_ID} | flag cleanup ${path}`, error); }
+}
+
 export function registerWorldMarks() {
   Hooks.on('canvasReady', queueRender);
   Hooks.on('canvasTearDown', unmount);
   Hooks.on('sightRefresh', queueRender);
   Hooks.on('deleteUser', queueRender);
-  Hooks.on('updateUser', (_user, change) => {
-    if (change.flags?.[MODULE_ID] || change.flags?.[`-=${MODULE_ID}`] ||
-      Object.keys(change).some(key => key.startsWith(`flags.${MODULE_ID}.`) || key === `flags.${MODULE_ID}`)) queueRender();
-  });
+  Hooks.on('deleteScene', unsetOwnSceneMarks);
+  Hooks.on('updateUser', (_user, change) => { if (worldMarkFlagsChanged(change)) queueRender(); });
 }

@@ -377,6 +377,88 @@ function refreshMarks() {
   queuePanelSync();
 }
 
+function refreshTokenMark(sceneId, tokenId) {
+  const scene = canvas.scene?.id === sceneId ? canvas.scene : game.scenes?.get(sceneId);
+  const doc = scene?.tokens?.get(tokenId);
+  if (doc) cache.delete(doc);
+  if (!canvas.ready || canvas.scene?.id !== sceneId) return;
+  const token = canvas.tokens?.get(tokenId);
+  if (!token) return queuePanelSync();
+  cache.delete(token.document);
+  refresh(token);
+  const view = hudViews.get(canvas.tokens.hud);
+  if (view?.token === token) view.sync();
+  queuePanelSync();
+}
+
+function refreshSceneMarks(sceneId) {
+  const scene = canvas.scene?.id === sceneId ? canvas.scene : game.scenes?.get(sceneId);
+  if (scene) {
+    clearedScenes.delete(scene);
+    for (const doc of scene.tokens) cache.delete(doc);
+  }
+  if (!canvas.ready || canvas.scene?.id !== sceneId) return;
+  for (const token of canvas.tokens.placeables) {
+    cache.delete(token.document);
+    refresh(token);
+  }
+  hudViews.get(canvas.tokens.hud)?.sync();
+  queuePanelSync();
+}
+
+function changedModuleFlags(change) {
+  const paths = new Set();
+  let all = false;
+  const collect = (value, prefix = '') => {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) {
+      if (prefix) paths.add(prefix); else all = true;
+      return;
+    }
+    const entries = Object.entries(value);
+    if (!entries.length) { if (prefix) paths.add(prefix); else all = true; return; }
+    for (const [key, child] of entries) {
+      const path = prefix ? `${prefix}.${key}` : key;
+      if (key.startsWith('-=')) paths.add(path);
+      else collect(child, path);
+    }
+  };
+  const flags = change?.flags;
+  if (flags && Object.hasOwn(flags, MODULE_ID)) collect(flags[MODULE_ID]);
+  if (flags && Object.hasOwn(flags, `-=${MODULE_ID}`)) all = true;
+  for (const key of Object.keys(change ?? {})) {
+    if (key === `flags.${MODULE_ID}` || key === `flags.-=${MODULE_ID}`) all = true;
+    else if (key.startsWith(`flags.${MODULE_ID}.`)) paths.add(key.slice(`flags.${MODULE_ID}.`.length));
+  }
+  return {all, paths};
+}
+
+function refreshChangedMarks(change) {
+  const {all, paths} = changedModuleFlags(change);
+  if (all) return refreshMarks();
+  const tokens = new Map(), scenes = new Set();
+  for (const path of paths) {
+    const token = /^marks\.([^.]+)\.([^.]+)(?:\.|$)/.exec(path);
+    if (token && !token[1].startsWith('-=') && !token[2].startsWith('-=')) {
+      if (!tokens.has(token[1])) tokens.set(token[1], new Set());
+      tokens.get(token[1]).add(token[2]);
+      continue;
+    }
+    const cleared = /^tokenClearAll\.([^.]+)(?:\.|$)/.exec(path);
+    if (cleared && !cleared[1].startsWith('-=')) { scenes.add(cleared[1]); continue; }
+    if (path === 'marks' || path.startsWith('marks.') || path === 'tokenClearAll' || path.startsWith('tokenClearAll.'))
+      return refreshMarks();
+  }
+  for (const [sceneId, tokenIds] of tokens) for (const tokenId of tokenIds) refreshTokenMark(sceneId, tokenId);
+  for (const sceneId of scenes) refreshSceneMarks(sceneId);
+}
+
+function unsetOwnFlag(path) {
+  if (game.user.getFlag(MODULE_ID, path) == null) return;
+  try {
+    void game.user.unsetFlag(MODULE_ID, path).catch(error => console.warn(`${MODULE_ID} | flag cleanup ${path}`, error));
+  } catch (error) { console.warn(`${MODULE_ID} | flag cleanup ${path}`, error); }
+}
+
 export function registerMarks() {
   Hooks.on('renderTokenHUD', hudRender);
   Hooks.on('closeTokenHUD', hud => hudViews.get(hud)?.dispose());
@@ -394,14 +476,20 @@ export function registerMarks() {
     if (view?.token === doc.object) view.sync();
     queuePanelSync();
   });
-  Hooks.on('updateUser', (_user, change) => {
-    if (change.flags && (MODULE_ID in change.flags || `-=${MODULE_ID}` in change.flags) ||
-      Object.keys(change).some(key => key === `flags.${MODULE_ID}` || key.startsWith(`flags.${MODULE_ID}.`))) refreshMarks();
-  });
+  Hooks.on('updateUser', (_user, change) => refreshChangedMarks(change));
   Hooks.on('deleteUser', refreshMarks);
+  Hooks.on('deleteToken', doc => {
+    cache.delete(doc);
+    unsetOwnFlag(marksPath(doc));
+    queuePanelSync();
+  });
+  Hooks.on('deleteScene', scene => {
+    unsetOwnFlag(`marks.${scene.id}`);
+    unsetOwnFlag(allPath(scene));
+  });
   Hooks.on('ready', mountPanel);
   Hooks.on('canvasReady', queuePanelSync);
   Hooks.on('canvasTearDown', () => { floating?.disarm(); queuePanelSync(); });
   Hooks.on('targetToken', user => { if (user === game.user) queuePanelSync(); });
-  for (const event of ['controlToken', 'deleteToken']) Hooks.on(event, queuePanelSync);
+  Hooks.on('controlToken', queuePanelSync);
 }
