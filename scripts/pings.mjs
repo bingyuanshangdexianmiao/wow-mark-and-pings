@@ -56,10 +56,11 @@ function display(point) {
   if (signals.size >= 12) closeSignal(signals.values().next().value);
   const node = element('div','wmap-map-ping'); node.dataset.kind = point.kind;
   node.setAttribute('role','status');
+  node.setAttribute('aria-label',label(point.kind));
   node.style.setProperty('--wmap-ping-life', `${LIFE_MS}ms`);
   if (game.settings.get('core','photosensitiveMode')) node.classList.add('wmap-still');
   const badge = element('span','wmap-ping-badge'); badge.append(icon(point.kind, 'marker'));
-  node.append(element('span','wmap-ping-ripple'), badge, element('span','wmap-ping-caption',label(point.kind)));
+  node.append(element('span','wmap-ping-ripple'), badge);
   document.body.append(node);
   if (!signals.size) canvas.app?.ticker?.add(trackSignals);
   const s = {point, node}; signals.add(s); s.timer = setTimeout(() => closeSignal(s), LIFE_MS);

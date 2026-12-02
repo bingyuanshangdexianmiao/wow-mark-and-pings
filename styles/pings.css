@@ -63,11 +63,6 @@
   border-top-color: var(--rim);
 }
 .wmap-ping-badge img { width: 23px; height: 23px; }
-.wmap-ping-caption {
-  position: absolute; top: 9px; left: 0; transform: translateX(-50%); padding: 3px 10px;
-  border: 1px solid #917546; border-radius: 3px; white-space: nowrap; font-weight: 600; font-size: 13px;
-  color: #ffe8be; background: #14141ef2; box-shadow: 0 2px 4px #0009;
-}
 .wmap-ping-ripple {
   position: absolute; width: 42px; height: 18px; left: -21px; top: -9px; box-sizing: border-box;
   border: 2px solid var(--accent); border-radius: 50%; box-shadow: 0 0 5px #18141b;
