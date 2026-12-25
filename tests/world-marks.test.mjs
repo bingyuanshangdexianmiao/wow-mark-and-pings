@@ -6,6 +6,7 @@ class Display {
   children = [];
   position = {set: (x, y) => { this.xy = [x, y]; }};
   anchor = {set() {}};
+  scale = {set: n => { this.factor = n; }};
   addChild(c) { this.children.push(c); c.parent = this; return c; }
   destroy({children = false} = {}) {
     this.destroyed = true;
@@ -14,7 +15,8 @@ class Display {
   }
   lineStyle() { return this; }
   beginFill() { return this; }
-  drawCircle() { return this; }
+  drawEllipse() { return this; }
+  drawPolygon() { return this; }
   endFill() { return this; }
 }
 
@@ -38,12 +40,22 @@ test('persistent floor markers snap, move, overwrite, obey sight and synchronize
   globalThis.canvas = {ready: true, scene: {id: 'scene'}, level: {id: 'ground'}, grid: square,
     dimensions: {sceneRect: {contains: (x, y) => x >= 0 && y >= 0 && x < 700 && y < 700}},
     visibility: {tokenVision: true, testVisibility: ({x}) => x < 450}, interface: new Display()};
+  const ticks = new Set();
+  canvas.app = {ticker: {add: fn => ticks.add(fn), remove: fn => ticks.delete(fn)}};
   registerWorldMarks(); callbacks.canvasReady();
   const rendered = () => Object.fromEntries(canvas.interface.children[0].children.map(view => [view.name.split('.').at(-1), view.xy]));
   assert.equal(await placeWorldMark('star', p(410, 10)), false, 'snapped center is in fog');
   assert.equal(await placeWorldMark('fake', p(10, 10)), false);
   assert.equal(await placeWorldMark('star', p(10, 10)), true);
   assert.deepEqual(rendered(), {star: [50, 50]});
+  const root = canvas.interface.children[0].children[0];
+  const icon = root.children.at(-1);
+  assert.equal(root.factor, 1);
+  assert.equal(ticks.size, 1);
+  for (const tick of ticks) tick();
+  assert.ok(icon.y < -40 && icon.y > -48);
+  assert.ok(icon.children.at(-1).width < 45);
+  assert.deepEqual(root.xy, [50, 50]);
   assert.equal(await placeWorldMark('star', p(119, 30)), true);
   assert.deepEqual(rendered(), {star: [150, 50]});
   assert.equal(await placeWorldMark('diamond', p(103, 20)), true);
@@ -51,6 +63,13 @@ test('persistent floor markers snap, move, overwrite, obey sight and synchronize
   assert.equal(await placeWorldMark('diamond', p(12, 30)), true);
   assert.deepEqual(rendered(), {diamond: [50, 50]}, 'moving overwrite does not revive star');
   assert.equal(await clearWorldMark(p(17, 90)), true);
+  assert.deepEqual(rendered(), {});
+  assert.equal(ticks.size, 0);
+  await placeWorldMark('star', p(50, 150));
+  await placeWorldMark('diamond', p(50, 50));
+  await clearWorldMark(p(50, 96));
+  assert.deepEqual(rendered(), {star: [50, 150]});
+  await clearWorldMark(p(50, 96));
   assert.deepEqual(rendered(), {});
   const at = Date.now() + 10;
   other.flags.set('worldMarks.scene.ground', [{at, x: 150, y: 150}, null, null, {at, x: 550, y: 550}]);
@@ -74,9 +93,14 @@ test('persistent floor markers snap, move, overwrite, obey sight and synchronize
   callbacks.canvasTearDown(); canvas.level.id = 'lower'; canvas.grid = {isGridless: true, size: 100};
   assert.equal(await placeWorldMark('star', p(36.25, 77.75)), true);
   assert.deepEqual(rendered(), {star: [36.25, 77.75]});
+  await clearWorldMark(p(36, 34));
+  assert.deepEqual(rendered(), {});
+  await placeWorldMark('star', p(36.25, 77.75));
   assert.equal(await clearWorldMark(p(50, 77)), true);
   assert.deepEqual(rendered(), {});
   callbacks.canvasTearDown(); canvas.level.id = 'upstairs'; canvas.grid = square;
   callbacks.canvasReady(); await Promise.resolve();
   assert.deepEqual(rendered(), {star: [212, 67]}, 'other floors are not affected by floor reset or clear');
+  callbacks.canvasTearDown();
+  assert.equal(ticks.size, 0);
 });

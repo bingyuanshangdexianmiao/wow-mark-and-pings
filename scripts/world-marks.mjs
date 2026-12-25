@@ -6,6 +6,7 @@ const FLAG = 'worldMarks';
 const FUTURE_LIMIT = 30_000;
 const views = new Map();
 let layer;
+let ticker;
 let queued = false;
 let writing = Promise.resolve();
 
@@ -70,7 +71,11 @@ function placements(state) {
     return true;
   });
 }
-const radius = grid => grid.size * 0.35;
+// Local drawing units per cell. Only the icon moves, never the saved point.
+const CELL = 100;
+const HEIGHT = 44;
+const ICON = 39;
+const BOB = 3;
 
 function mutate(ctx, operation) {
   const user = game.user;
@@ -114,15 +119,21 @@ export async function clearWorldMark(point) {
   return mutate(ctx, (data, state, at) => {
     if (!visible(pos)) return false;
     const shown = placements(state);
+    let hit;
     if (pos.cell !== null) {
-      if (!shown.some(op => op.cell === pos.cell)) return null;
-      for (const [i, op] of state.slots.entries()) if (op?.cell === pos.cell) data[i] = {at, clear: true};
+      hit = shown.find(op => op.cell === pos.cell && visible(op));
     } else {
       const distance = op => Math.hypot(op.x - pos.x, op.y - pos.y);
-      const hit = shown.filter(op => distance(op) <= radius(ctx.grid) && visible(op))
+      hit = shown.filter(op => distance(op) <= ctx.grid.size * 0.35 && visible(op))
         .sort((a, b) => distance(a) - distance(b))[0];
-      if (!hit) return null;
-      data[hit.index] = {at, clear: true};
+    }
+    // Ground targets take priority when the icon overlaps another cell.
+    const scale = ctx.grid.size / CELL;
+    hit ??= shown.find(op => Math.abs(point.x - op.x) <= ICON / 2 * scale &&
+      Math.abs(point.y - op.y + HEIGHT * scale) <= (ICON / 2 + BOB) * scale && visible(op));
+    if (!hit) return null;
+    for (const [i, op] of state.slots.entries()) {
+      if (i === hit.index || (hit.cell !== null && op?.cell === hit.cell)) data[i] = {at, clear: true};
     }
     return true;
   });
@@ -133,27 +144,60 @@ export async function clearAllWorldMarks() {
   return mutate(ctx, (data, _state, at) => { data[CLEAR_ALL] = {at}; return true; });
 }
 
+function animate() {
+  const time = performance.now() * 0.002;
+  for (const {icon, beam, phase} of views.values()) {
+    const lift = Math.sin(time + phase);
+    icon.y = -HEIGHT - BOB * lift;
+    beam.alpha = 0.85 + 0.15 * lift;
+  }
+}
+function setTicker(next) {
+  if (ticker === next) return;
+  ticker?.remove(animate);
+  ticker = next;
+  ticker?.add(animate);
+}
 function unmount() {
+  setTicker(null);
   if (layer && !layer.destroyed) layer.destroy({children: true});
   layer = null;
   views.clear();
 }
-function createView(mark, r) {
+function createView(mark, phase) {
   const root = new PIXI.Container();
   root.name = `${MODULE_ID}.worldMark.${mark.id}`;
   root.eventMode = 'none';
   layer.addChild(root);
   const color = Number.parseInt(mark.color.slice(1), 16);
-  root.addChild(new PIXI.Graphics().lineStyle(r * 0.1, color, 0.9).beginFill(0x161316, 0.89)
-    .drawCircle(0, 0, r).endFill().lineStyle(r * 0.04, 0xf5db9a, 0.6).drawCircle(0, 0, r * 0.82));
-  const sprite = root.addChild(new PIXI.Sprite(PIXI.Texture.EMPTY));
-  sprite.anchor.set(0.5);
+  root.addChild(new PIXI.Graphics()
+    .beginFill(0x080512, 0.32).drawEllipse(0, 2, 23, 8).endFill()
+    .lineStyle(5, color, 0.18).drawEllipse(0, 0, 20, 6)
+    .lineStyle(1.6, color, 0.98).drawEllipse(0, 0, 20, 6)
+    .lineStyle(1, 0xffffff, 0.75).drawEllipse(0, 0, 9, 2.5));
+  const beam = root.addChild(new PIXI.Graphics());
+  for (let i = 1; i <= 8; i++) {
+    const w = 2 * i;
+    const h = 4 * i;
+    beam.beginFill(color, 0.12).drawPolygon([-w, 0, -w / 2, -h, w / 2, -h, w, 0]).endFill();
+  }
+  beam.beginFill(0xffffff, 0.85).drawEllipse(0, 0, 5, 1.6).endFill();
+  const icon = root.addChild(new PIXI.Container());
+  icon.y = -HEIGHT;
+  const shadow = icon.addChild(new PIXI.Sprite(PIXI.Texture.EMPTY));
+  shadow.tint = 0x100918;
+  shadow.alpha = 0.74;
+  shadow.y = 2;
+  const sprite = icon.addChild(new PIXI.Sprite(PIXI.Texture.EMPTY));
   foundry.canvas.loadTexture(mark.icon).then(texture => {
     if (!texture || root.destroyed || sprite.destroyed) return;
-    sprite.texture = texture;
-    sprite.width = sprite.height = r * 1.54;
+    for (const part of [shadow, sprite]) {
+      part.anchor.set(0.5);
+      part.texture = texture;
+      part.width = part.height = ICON;
+    }
   }).catch(error => console.warn(`${MODULE_ID} | ${mark.icon}`, error));
-  return root;
+  return {root, icon, beam, phase};
 }
 function render() {
   const ctx = context();
@@ -173,16 +217,19 @@ function render() {
     active.add(mark.id);
     let view = views.get(mark.id);
     if (!view) {
-      view = createView(mark, radius(ctx.grid));
+      view = createView(mark, op.index * 1.7);
       views.set(mark.id, view);
     }
-    view.position.set(op.x, op.y);
+    view.root.scale.set(ctx.grid.size / CELL);
+    view.root.position.set(op.x, op.y);
   }
   for (const [id, view] of views) {
     if (active.has(id)) continue;
-    view.destroy({children: true});
+    view.root.destroy({children: true});
     views.delete(id);
   }
+  setTicker(views.size && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    ? canvas.app?.ticker : null);
 }
 function queueRender() {
   if (queued) return;
